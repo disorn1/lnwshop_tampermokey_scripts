@@ -72,7 +72,9 @@ Both ends check `event.origin` before trusting a message, and the handshake
 keeps running so the link re-establishes if the iframe reloads. On the console side
 the check is `LNWSHOP_ORIGIN` in `shared/config/lnwshop.ts`. The price calculator and
 price setter pages had no check until GLP-272; since then they also post only to that
-origin. Since GLP-279 (script 1.7.1), the price pages also check `event.source`, because a
+origin. The quote, tax invoice and delivery
+note pages had none until GLP-131; they share `shared/lnwshop-order-host.ts`, which also
+checks `event.source`. Since GLP-279 (script 1.7.1), the price pages also check `event.source`, because a
 check on origin alone lets any window on that origin through. The console accepts only
 `window.parent` (`pages/embeded/pages/price-host.ts`), and the script accepts only its own
 iframe's `contentWindow`.

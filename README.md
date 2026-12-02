@@ -68,6 +68,10 @@ host   --> iframe   { scope, status: 200, data: "ready" }    every 1s
 iframe --> host     { scope, action: "...", param: {...} }   when the user picks something
 ```
 
+Only `https://a.lnwstore.com` can frame the console: CloudFront sends
+`frame-ancestors` on it (GLP-131), so a script matched on any other site gets a
+broken-page icon in its iframe.
+
 Both ends check `event.origin` before trusting a message, and the handshake
 keeps running so the link re-establishes if the iframe reloads. On the console side
 the check is `LNWSHOP_ORIGIN` in `shared/config/lnwshop.ts`. The price calculator and

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Embeded receipt info filler
 // @namespace    http://tampermonkey.net/
-// @version      1.5.0
+// @version      1.5.1
 // @description  Embed receipt info filler in Lnwshop order page.
 // @author       You
 // @match        https://a.lnwstore.com/arduino4/order/info/*
@@ -283,9 +283,10 @@
 
     // ------------------------------------------------------ choices matching
 
-    // Scores a row on how many of the three parts it contains, in any column.
-    // Order-independent on purpose: the column layout is unknown and an extra
-    // zipcode column would shift any fixed td[N] indexing.
+    // Compares each part with its own column only (checked 2026-12-03: the
+    // cells are .cell-province / .cell-district / .cell-subdistrict). Matching
+    // in any column took the first row of the district whenever a subdistrict
+    // shares its district's name: แขวงห้วยขวาง เขตห้วยขวาง became แขวงบางกะปิ.
     const pickChoiceRow = (table, seg) => {
         const want = {
             sub: norm(seg.subDistrict),
@@ -293,31 +294,30 @@
             province: norm(seg.province),
         };
         log("matching rows against", want);
+        // The subdistrict must match. Every row for a given postcode tends to
+        // share a district and province, so without it any pick would be an
+        // arbitrary sibling subdistrict.
+        if (!want.sub) return null;
 
         let best = null;
-        let bestScore = 0;
+        let bestScore = -1;
 
         for (const tr of table.querySelectorAll("tr")) {
-            const cells = [...tr.cells]
-                .filter((c) => c.tagName === "TD")
-                .map((c) => norm(c.textContent));
-            if (!cells.length) continue; // header row
+            const cell = (part) =>
+                norm(tr.querySelector(`td.cell-${part}`)?.textContent);
+            // Also drops the header row, whose cells carry the same classes.
+            if (cell("subdistrict") !== want.sub) continue;
 
             let score = 0;
-            if (want.sub && cells.includes(want.sub)) score += 4;
-            if (want.district && cells.includes(want.district)) score += 2;
-            if (want.province && cells.includes(want.province)) score += 1;
+            if (want.district && cell("district") === want.district) score += 2;
+            if (want.province && cell("province") === want.province) score += 1;
 
             if (score > bestScore) {
                 bestScore = score;
                 best = tr;
             }
         }
-
-        // The subdistrict must match. Every row for a given postcode tends to
-        // share a district and province, so a weaker threshold would pick an
-        // arbitrary sibling subdistrict.
-        return bestScore >= 4 ? best : null;
+        return best;
     };
 
     // Prints what the widget actually looks like right now. Called on every
